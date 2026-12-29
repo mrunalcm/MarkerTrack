@@ -1,0 +1,30 @@
+# Builds the app without a Mac of your own. Download "MarkerTrack-unsigned" from the run's page.
+name: build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tests: # on Linux, because macOS minutes are scarce in a free private repository
+    runs-on: ubuntu-latest
+    container: swift:6.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path MarkerCore
+      - run: apt-get update -qq && apt-get install -yqq python3-pytest
+      - run: PYTHONPATH=ros2/markertrack_ros python3 -m pytest ros2/markertrack_ros/test
+  app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build without signing
+        run: >
+          xcodebuild -project MarkerTrack.xcodeproj -scheme MarkerTrack -configuration Release
+          -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/MarkerTrack.app Payload/
+          zip -qry MarkerTrack.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: MarkerTrack-unsigned, path: MarkerTrack.ipa }

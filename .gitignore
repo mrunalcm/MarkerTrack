@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+__pycache__/
+.pytest_cache/
+build/
+DerivedData/
+xcuserdata/
+Payload/
+*.ipa
